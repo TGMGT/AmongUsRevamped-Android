@@ -73,8 +73,12 @@ public static class Utils
         {
             case TabGroup.SystemSettings:
                 return "System Settings";
+/*
             case TabGroup.CustomRoleSettings:
                 return "Custom Roles";
+*/
+            case TabGroup.AbilitySettings:
+                return "Ability Settings";
             case TabGroup.ModSettings:
                 return "Gameplay Settings";
             case TabGroup.GamemodeSettings:
@@ -212,14 +216,24 @@ public static class Utils
         NormalGameEndChecker.ImpCheckComplete = false;
         CreateOptionsPickerPatch.SetDleks2 = false;
         CanCallMeetings = true;
-        CustomRoleManagement.HandlingRoleMessages = false;
+        AbilityManagement.HandlingRoleMessages = false;
         PlayerControlSetRolePatch.FirstAssign = true;
+        PlayerControlSetRolePatch.Jesters.Clear();
 
         PlayerControlCompleteTaskPatch.playerTasksCompleted.Clear();
         PlayerControlCompleteTaskPatch.tasksPerPlayer.Clear();
         PlayerControlCompleteTaskPatch.tasksInitiated = false;
         PlayerControlCompleteTaskPatch.ignoredCompletedTasks = 0;
         PlayerControlCompleteTaskPatch.ignoredTasks = 0;
+
+        OnPlayerJoinedPatch.JoinNum = 0;
+
+        PlayerControlSetRolePatch.Seekers.Clear();
+        PlayerControlSetRolePatch.Jesters.Clear();
+        PlayerControlSetRolePatch.FirstAssign = true;
+
+        OnGameStartPatch.ScheduleExile = false;
+        CoShowIntroPatch.IntroInitiated = false;
     }
 
     public static PlayerControl[] AllAlivePlayerControls
@@ -370,6 +384,8 @@ public static class Utils
 
     public static void ChatCommand(ChatController __instance, string msg, string msg2, bool multi)
     {
+        if (OnGameJoinedPatch.WaitingForChat) return;
+
         OnGameJoinedPatch.WaitingForChat = true;
 
         __instance.freeChatField.textArea.Clear();
@@ -400,6 +416,8 @@ public static class Utils
 
     public static void ModeratorChatCommand(string msg, string msg2, bool multi)
     {
+        if (OnGameJoinedPatch.WaitingForChat) return;
+
         OnGameJoinedPatch.WaitingForChat = true;
 
         new LateTask(() =>
@@ -540,5 +558,39 @@ public static class Utils
     {
         PlayerControl.LocalPlayer.CmdReportDeadBody(null);
         MeetingHud.Instance.RpcClose(); 
+    }
+
+    public static MethodBase GetStateMachineMoveNext<T>(string methodName)
+    {
+        var typeName = typeof(T).FullName;
+        var stateMachine = typeof(T).GetNestedTypes().FirstOrDefault(x => x.Name.Contains(methodName));
+
+        if (stateMachine == null)
+        {
+            Logger.Error($"Failed to find {methodName} state machine for {typeName}", "GetStateMachineMoveNext");
+            return null;
+        }
+
+        var moveNext = AccessTools.Method(stateMachine, "MoveNext");
+        if (moveNext == null)
+        {
+            Logger.Error($"Failed to find MoveNext method for {typeName}.{methodName}", "GetStateMachineMoveNext");
+            return null;
+        }
+
+        // Logger.Info($"Found {methodName}.MoveNext", "GetStateMachineMoveNext");
+        return moveNext;
+    }
+
+    public static readonly Dictionary<byte, string> StoredRoleText = new();
+    public static string GetRoleText(PlayerControl p)
+    {
+        if (p == null) return "";
+
+        if (p.Data.RoleType == RoleTypes.Impostor || p.Data.RoleType == RoleTypes.Shapeshifter || p.Data.RoleType == RoleTypes.Phantom || p.Data.RoleType == RoleTypes.Viper || p.Data.RoleType == RoleTypes.ImpostorGhost)
+        {
+            return $"<color=#ff1919>{p.Data.RoleType}</color>";
+        }
+        else return $"<color=#8cffff>{p.Data.RoleType}</color>";
     }
 }

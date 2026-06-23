@@ -51,6 +51,7 @@ internal static class OnGameJoinedPatch
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerJoined))]
 class OnPlayerJoinedPatch
 {
+    public static int JoinNum;
     public static bool HasInvalidFriendCode(string friendcode)
     {
         if (string.IsNullOrEmpty(friendcode))
@@ -87,14 +88,27 @@ class OnPlayerJoinedPatch
                 if (!Options.TempBanInvalidFriendCodes.GetBool())
                 {
                     AmongUsClient.Instance.KickPlayer(Client.Id, false);
-                    Logger.Info($" {Client.PlayerName} Was kicked for having an invalid FriendCode", "KickInvalidFriendCode");
-                    Logger.SendInGame($" {Client.PlayerName} Was kicked for having an invalid FriendCode");
+                    Logger.Info(Translator.Get("invalidFriendCodeKick", Client.PlayerName), "KickInvalidFriendCode");
+                    Logger.SendInGame(Translator.Get("invalidFriendCodeKick", Client.PlayerName));
                 }
                 else
                 {
+                    if (!BanManager.TempBanWhiteList.Contains(Client.GetHashedPuid())) BanManager.TempBanWhiteList.Add(Client.GetHashedPuid());
                     AmongUsClient.Instance.KickPlayer(Client.Id, true);
-                    Logger.Info($" {Client.PlayerName} Was banned for having an invalid FriendCode", "BanInvalidFriendCode");
-                    Logger.SendInGame($" {Client.PlayerName} Was banned for having an invalid FriendCode");
+                    Logger.Info(Translator.Get("invalidFriendCodeBan", Client.PlayerName), "BanInvalidFriendCode");
+                    Logger.SendInGame(Translator.Get("invalidFriendCodeBan", Client.PlayerName));
+                }
+            }
+
+            if (Options.EnableJoinMessages.GetBool())
+            {
+                JoinNum++;
+                BanManager.Templates.TryGetValue("welcome", out string msg);
+
+                if (JoinNum >= Options.MessagePerPlayerNum.GetInt())
+                {
+                    JoinNum = 0;
+                    Utils.ModeratorChatCommand(BanManager.CheckTemplate(msg), "", false);
                 }
             }
         }
@@ -106,9 +120,49 @@ class OnPlayerLeftPatch
 {
     static void Postfix([HarmonyArgument(0)] ClientData client)
     {
-        if (!AmongUsClient.Instance.AmHost || !Utils.InGame) return;
+        if (!AmongUsClient.Instance.AmHost) return;
+        Logger.Info($" {client.PlayerName} left the game", "OnPlayerLeft");
+
+        if (!Utils.InGame) return;
+        PlayerControlCompleteTaskPatch.CalculateTaskWin();
+    }
+}
+
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetLevel))]
+public static class SetLevelPatch
+{
+    public static List<PlayerControl> HandledLevelKicks = [];
+    public static void Prefix(PlayerControl __instance, uint level)
+    {
+        if (AmongUsClient.Instance.AmHost && level < Options.KickLowLevelPlayer.GetInt() - 1 && __instance.Data.ClientId != AmongUsClient.Instance.HostId)
         {
-            PlayerControlCompleteTaskPatch.CalculateTaskWin();
-        }
+            if (level == 0 && Options.DontKickLevelOnes.GetBool()) return;
+            if (HandledLevelKicks.Contains(__instance)) return;
+
+            if (!Options.TempBanLowLevelPlayer.GetBool()) 
+            {
+                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, false);
+                Logger.Info($" {__instance.Data.PlayerName} (level {level}) was kicked for being under level {Options.KickLowLevelPlayer.GetInt()}", "KickLowLevelPlayer");
+                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level}) was kicked for being under level {Options.KickLowLevelPlayer.GetInt()}");
+            }
+            else
+            {
+                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, true);
+                Logger.Info($" {__instance.Data.PlayerName} (level {level}) was banned for being under level {Options.KickLowLevelPlayer.GetInt()} ", "BanLowLevelPlayer");
+                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level}) was banned for being under level {Options.KickLowLevelPlayer.GetInt()}");
+            }
+            HandledLevelKicks.Add(__instance);
+        }  
+    }
+}
+
+[HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Start))]
+public static class ShowLobbyTimer_GameStartManager_Start_Postfix
+{
+    public static void Postfix(GameStartManager __instance)
+    {
+        if (__instance == null || !GameData.Instance || !AmongUsClient.Instance || AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame || !AmongUsClient.Instance.AmHost) return;
+
+        HudManager.Instance.ShowLobbyTimer(600);
     }
 }

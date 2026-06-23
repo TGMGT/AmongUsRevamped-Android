@@ -9,35 +9,30 @@ namespace AmongUsRevamped;
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.CoShowIntro))]
 internal static class CoShowIntroPatch
 {
+    public static bool IntroInitiated;
     public static void Postfix(IntroCutscene __instance)
     {
         Logger.Info(" Intro initiated", "CoShowIntro");
 
         if (!AmongUsClient.Instance.AmHost) return;
 
-        NormalGameEndChecker.customRoles = CustomRoleManagement.PlayerToCustomRole();
+        IntroInitiated = true;
 
-        if (CustomRoleManagement.PlayerRoles.Count != 0 && !Utils.isHideNSeek && Options.Gamemode.GetValue() < 2)
-        {
-            _ = new LateTask(() =>
-            {
-                CustomRoleManagement.SendRoleMessages(new Dictionary<string, string>
-                {
-                    { "Jester", Translator.Get("jesterPriv")},
-                    { "Mayor", Translator.Get("mayorPriv", Options.MayorExtraVoteCount.GetInt())},
-                });
-            }, 1f, "BlockACKick");
-        }
+        AbilityManagement.SendRoleMessages();
         
         foreach (var p in PlayerControl.AllPlayerControls)
         {
             p.cosmetics.nameText.text = p.Data.PlayerName;
 
-            MurderPlayerPatch.killCount[p.Data.PlayerId] = 0;
-            MurderPlayerPatch.misfireCount[p.Data.PlayerId] = 0;
-            PlayerControlCompleteTaskPatch.playerTasksCompleted[p] = 0;
-            PlayerControlCompleteTaskPatch.tasksPerPlayer[p] = 0;
+            MurderPlayerPatch.killCount[p.PlayerId] = 0;
+            MurderPlayerPatch.misfireCount[p.PlayerId] = 0;
+            PlayerControlCompleteTaskPatch.playerTasksCompleted[p.PlayerId] = 0;
+            PlayerControlCompleteTaskPatch.tasksPerPlayer[p.PlayerId] = 0;
+
+            Logger.Info($" {p.Data.PlayerName} -> {p.Data.RoleType}", "RoleInfo");
         }
+
+        Logger.Info($" {AbilityManagement.RoleList()}", "AbilityInfo");
 
         if (Options.DisableAnnoyingMeetingCalls.GetBool() && !Utils.isHideNSeek)
         {
@@ -45,17 +40,7 @@ internal static class CoShowIntroPatch
             _ = new LateTask(() =>
             {       
                 Utils.CanCallMeetings = true;
-            }, Options.ChatBeforeFirstMeeting.GetBool() ? 39.5f : 33f, "MeetingEnabled");     
-        }
-
-        if (Options.Gamemode.GetValue() == 2 && Options.SNSChatInGame.GetBool() || Options.Gamemode.GetValue() == 0 && Options.ChatBeforeFirstMeeting.GetBool())
-        {
-            _ = new LateTask(() =>
-            {  
-                PlayerControl.LocalPlayer.CmdReportDeadBody(null);
-                if (MeetingHud.Instance != null) MeetingHud.Instance.RpcClose(); 
-
-            }, 9f, "SetChatVisible");  
+            }, 33f, "MeetingEnabled");     
         }
     }
 }

@@ -13,13 +13,10 @@ internal class CoStartGamePatch
         if (!AmongUsClient.Instance.AmHost) return;
 
         Logger.Info(" -------- GAME STARTED --------", "StartGame");
-        Logger.Info($" Gamemode: {Options.Gamemode.GetValue()}", "StartGame");
+        Logger.Info($" Gamemode: {Options.Gamemode.GetString()}", "StartGame");
         Logger.Info($" Players: {PlayerControl.AllPlayerControls.Count}", "StartGame");
+        Logger.Info($" Map: {(MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId}", "StartGame");
 
-        if ((Options.Gamemode.GetValue() == 0 || Options.Gamemode.GetValue() == 1) && !Utils.isHideNSeek)
-        {
-            CustomRoleManagement.AssignRoles();
-        }
         NormalGameEndChecker.imps.Clear();
         NormalGameEndChecker.LastWinReason = "";
 
@@ -29,49 +26,27 @@ internal class CoStartGamePatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
 class PlayerControlSetRolePatch
 {
-    private static int i;
     public static bool FirstAssign;
-    private static HashSet<byte> Seekers = new();
+    private static readonly HashSet<byte> ProcessedPlayers = new();
+    public static HashSet<byte> Seekers = new();
+    public static HashSet<PlayerControl> Jesters = new();
     private static readonly System.Random rand = new System.Random();
 
     public static bool Prefix(PlayerControl __instance, ref RoleTypes roleType, ref bool canOverrideRole)
     {
         if (!FirstAssign || !AmongUsClient.Instance.AmHost) return true;
 
+        if (!ProcessedPlayers.Add(__instance.PlayerId)) return true;
+
         canOverrideRole = false;
 
         if (Main.GM.Value && __instance == PlayerControl.LocalPlayer)
         {
-            roleType = RoleTypes.CrewmateGhost;
-            return true;
+            roleType = RoleTypes.Crewmate;
+            OnGameStartPatch.ScheduleExile = true;
         }
 
-        if (CustomRoleManagement.PlayerRoles.TryGetValue(__instance.PlayerId, out var role) && role == "Mayor" && Options.Gamemode.GetValue() < 2)
-        {
-            if (Options.MayorVentToMeeting.GetBool())
-            {
-                roleType = RoleTypes.Engineer;
-                Logger.Info($"{__instance.Data.PlayerName} is Engineer due to being Mayor", "SetRolePatch");
-            }
-            else
-            {
-                roleType = RoleTypes.Crewmate;
-            }
-        }
-        if (CustomRoleManagement.PlayerRoles.TryGetValue(__instance.PlayerId, out var r) && r == "Jester" && Options.Gamemode.GetValue() < 2)
-        {
-            if (Options.JesterCanVent.GetBool())
-            {
-                roleType = RoleTypes.Engineer;
-                Logger.Info($"{__instance.Data.PlayerName} is Engineer due to being Jester", "SetRolePatch");
-            }
-            else
-            {
-                roleType = RoleTypes.Crewmate;
-            }
-        }
-
-        if (Utils.isHideNSeek && i == 0)
+        if (Utils.isHideNSeek && Seekers.Count() == 0)
         {
             int seekersCount = Options.NumSeekers.GetInt();
 
@@ -103,23 +78,59 @@ class PlayerControlSetRolePatch
 
         if (Options.Gamemode.GetValue() == 3 && !Utils.isHideNSeek)
         {
-            if (__instance == PlayerControl.LocalPlayer && Main.GM.Value)
-            {
-                PlayerControl.LocalPlayer.myTasks.Clear();
-                return true;
-            }
-            roleType = RoleTypes.Crewmate;
+            if (Options.EngineerMode.GetBool()) roleType = RoleTypes.Engineer;
+            else roleType = RoleTypes.Crewmate;
         }
 
-        i++;
-        if (i >= PlayerControl.AllPlayerControls.Count)
+        if (Options.Gamemode.GetValue() == 2 && !Utils.isHideNSeek)
+        {
+            if (roleType == RoleTypes.Impostor || roleType == RoleTypes.Phantom || roleType == RoleTypes.Viper) roleType = RoleTypes.Shapeshifter;
+        }
+
+        if (ProcessedPlayers.Count >= PlayerControl.AllPlayerControls.Count)
         {
             Seekers.Clear();
+            ProcessedPlayers.Clear();
             FirstAssign = false;
-            i = 0;
+
             Logger.Info("PCSRP successful", "RoleManaging");
         }
-
+        
+        if (roleType == RoleTypes.Crewmate && Options.CrewmateAbility.GetValue() == 2 ||
+            roleType == RoleTypes.Scientist && Options.ScientistAbility.GetValue() == 2 ||
+            roleType == RoleTypes.Engineer && Options.EngineerAbility.GetValue() == 2 ||
+            roleType == RoleTypes.Noisemaker && Options.NoisemakerAbility.GetValue() == 2 ||
+            roleType == RoleTypes.Tracker && Options.TrackerAbility.GetValue() == 2 ||
+            roleType == RoleTypes.Detective && Options.DetectiveAbility.GetValue() == 2)
+        {
+            Jesters.Add(__instance);
+        }
+    
         return true;
+    }
+}
+
+[HarmonyPatch(typeof(HudManager), nameof(HudManager.OnGameStart))]
+internal static class OnGameStartPatch
+{
+    public static bool ScheduleExile;
+    public static void Postfix()
+    {
+        if (Options.Gamemode.GetValue() == 2 && Options.SNSChatInGame.GetBool())
+        {
+            PlayerControl.LocalPlayer.CmdReportDeadBody(null);
+            if (MeetingHud.Instance != null) MeetingHud.Instance.RpcClose();
+        }
+
+        if (ScheduleExile)
+        {
+            PlayerControl.LocalPlayer.Exiled();
+            ScheduleExile = false;
+        }
+
+        foreach (var p in PlayerControl.AllPlayerControls)
+        {
+            Utils.StoredRoleText[p.PlayerId] = Utils.GetRoleText(p);
+        }
     }
 }

@@ -214,7 +214,8 @@ namespace AmongUsRevamped
     public enum TabGroup
     {
         SystemSettings,
-        CustomRoleSettings,
+        //CustomRoleSettings,
+        AbilitySettings,
         ModSettings,
         GamemodeSettings,
 

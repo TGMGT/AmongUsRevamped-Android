@@ -29,26 +29,38 @@
 <img src="https://github.com/astra1dev/AUnlocker/assets/90265231/14226f03-a003-4efc-b27b-6df53fb394d6" width=410 height=240>****
 ‎ 
 
-# 🎮 Features (v1.7.0):
-## <b> 🌟 Custom Roles:</b>
+# 🎮 Features (v1.8.2):
+## <b> 🌟 Custom Abilities:</b>
 - Mayor (Crewmate)
-- The mayor has extra votes and can call meetings by venting, depending on settings.
-- Jester (Neutral)
-- The jester has to get voted to win alone and does not win with any other team.
+- The Mayor has a configurable amount of extra votes
+- Jester (Crewmate)
+- The Jester wins alone by getting ejected, can win with Crewmates
+- Tasker (Crewmate)
+- The Crewmates win if the Tasker completes tasks and is alive
+- Workhorse (Crewmate)
+- The Workhorse gains additional votes per completed task
+- Tyrant (Impostor)
+- The Tyrant has a configurable amount of extra votes
+- Stealer (Impostor)
+- The Stealer gains additional votes per kill
+- Juggernaut (Impostor)
+- The Impostors win if the Juggernaut gains a set amount of kills
+- For the enabled ability list, type /r
+- To check ability descriptions, type /r {ability}
+
 ## <b>♠️ Client Side settings:</b>
-- Game Master
-- Unlock FPS
+- Game Master (Spectator)
 - Show FPS
 - Dark Theme
 - Toggle Lobby Music
-- Customizable strings
+- Show/Hide Info When Dead
 ## <b>⚙️ Technical settings:</b>
 - Kick/Ban players under a certain level
 - Kick/Ban invalid FriendCodes
 - Kick/Ban players who say "start"
-- Banword system
+- Denyword system
 - Banlist system
-- DenyName system
+- Denyname system
 - Multi layer moderator system
 - To add Admins, Moderators and VIP's, type the user's Friendcode in the designated files located in AUR-DATA
 - Enable No Game End
@@ -57,32 +69,38 @@
 - Automatically start game
 - Automatically rejoin lobby
 - Automatically send winner info
+- Enable (configurable) Welcome Messages
+- The Welcome Template is in Templates.txt
 ## <b>🔧 Gameplay Settings:</b>
 - Dead impostors can sabotage
 - Disable critical sabotages (invividual)
 - Disable door sabotages
 - Disable meeting calls first 30s
-- Disable body reports
 - Disable devices (per map, individual)
 - Override decontamination time (per map)
 - Disable spore triggers on The Fungle
 - % Tasks completed for Crewmates to win
 - Enable/Disable any task
 - All players have same tasks
-- Hide and Seek: Custom Impostor count
+- Hide and Seek: Custom Seeker count
 ## <b>🏆 Custom Gamemodes:</b>
 - 0 Kill Cooldown
 - Shift and Seek
 - Speedrun
 ## <b>❓ Other Improvements:</b>
-- ehT dlekS map (reverse Skeld)
+- Preset system for mod settings
+- Command Helper
+- Creatable and customizable Templates
+- Eht Dleks (Reverse Skeld) Map
 - Ability to cancel starting countdown
 - Improved main menu
 - Faster startup time
 - Custom anticheat system
 - Zoom out in lobby or when dead
-- See player kill/task count when dead
+- See player kill/task count and Role when dead
 - Higher and more accurate Option ranges
+- Always visible lobby timer
+- Access experimental animation test scene
 - <b>🎉 And this all works in public lobbies!</b>
 
 ### Hotkeys
@@ -99,26 +117,30 @@
 ### Chat Commands
 | Command                                     | Function                                          |
 | ------------------------------------------- | ------------------------------------------------- |
-| /h<br>/help                                 | Show command help                                 |
-| /l<br>/win                                  | Show winner                                       |
-| /r                                          | Show current gamemode/roles description           |
-| /0kc<br>/sns</br>/sp                        | Show respective gamemode description              |
-| /ban <name>                                 | Ban a player by name                              |
-| /kick <name>                                | Kick a player by name                             |
-| /cban <color>                               | Ban a player by color                             |
-| /ckick <color>                              | Kick a player by color                            |
+| /help                                       | Show command help                                 |
+| /l<br>/lastgame                             | Send last game info                               |
+| /r                                          | Send current gamemode/roles description           |
+| /r {ability}                                | Send specific Ability info                        |
+| /0kc<br>/sns</br>/sp                        | Send respective gamemode description              |
+| /ban {name}                                 | Ban a player by name                              |
+| /kick {name}                                | Kick a player by name                             |
+| /cban {color}                               | Ban a player by color                             |
+| /ckick {color}                              | Kick a player by color                            |
 | /dump                                       | Copy your LogOutput file                          |
-| /endgame                                    | Instantly end the game                            |
-| /endmeeting                                 | Instantly end an ongoing meeting                  |
-| /aur                                        | Sends AUR socials (GitHub, Discord)               |
-| /color                                      | Sets color. Can be used to bypass color limit     | 
-| /reload                                     | Resets the *Language*.JSON file to default        |
-| /start                                      | Starts game countdown                             |
+| /eg<br>/endgame                             | Instantly end an ongoing game                     |
+| /em<br>/endmeeting                          | Instantly end an ongoing meeting                  |
+| /aur<br>/socials                            | Send AUR socials (GitHub, Discord)                |
+| /col<br>/color                              | Set color. Can be used to bypass color limit      | 
+| /reload                                     | Reset the *Language*.JSON file to default         |
+| /s<br>/start                                | Start game countdown                              |
+| /vip<br>/moderator<br>/admin                | Add a user to respective list by name             |
+| /t {template}                               | Send a Template from Templates.txt                |
 ‎
 
 **Credit to these mods and their developers for their code:**
 ### :star: [AUnlocker](https://github.com/astra1dev/AUnlocker)
 > - Original NumberOptionsPatch
+> - Always Show Lobby Timer
 ### :star: [EHR (Formerly TOHE+)](https://github.com/Gurge44/EndlessHostRoles)
 > - Task Patching
 ### :star: [TOH](https://github.com/tukasa0001/TownOfHost) :
